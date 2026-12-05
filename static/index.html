@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 電梯遊戲 - 跨裝置觸控版</title>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: "Microsoft JhengHei", sans-serif; user-select: none; touch-action: none; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; max-width: 44vw;
+      background: rgba(15, 23, 42, 0.78); color: #fff;
+      padding: 10px 14px; border-radius: 10px; line-height: 1.55;
+      pointer-events: none; font-size: 13px; backdrop-filter: blur(4px);
+    }
+    #top-right-stack {
+      position: fixed; top: 12px; right: 12px; z-index: 50; width: 300px; max-width: 46vw;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    #char-bar {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      padding: 8px 12px; border-radius: 12px; border: 1px solid #475569;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; backdrop-filter: blur(4px); gap: 6px;
+    }
+    #open-char-btn {
+      background: #10b981; color: #064e3b; border: none; border-radius: 6px;
+      padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: bold; white-space: nowrap;
+    }
+    #open-char-btn:hover { background: #34d399; }
+
+    #voice-bar {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      padding: 10px 12px; border-radius: 12px; border: 1px solid #475569;
+      font-size: 12px; backdrop-filter: blur(4px);
+    }
+    .voice-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px;
+    }
+    .lang-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .lang-chip {
+      background: #1e293b; color: #cbd5e1; border: 1px solid #64748b;
+      border-radius: 6px; padding: 4px 7px; font-size: 11px; cursor: pointer;
+    }
+    .lang-chip.selected {
+      background: #f59e0b; color: #111827; border-color: #fef08a; font-weight: bold;
+    }
+    #lang-order-text { font-size: 11px; color: #93c5fd; line-height: 1.4; }
+    #test-voice-btn {
+      background: #2563eb; color: #fff; border: none; border-radius: 6px;
+      padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: bold; white-space: nowrap;
+    }
+    #test-voice-btn:hover { background: #1d4ed8; }
+
+    #subtitle-box {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      background: rgba(9, 13, 22, 0.88); color: #fef08a;
+      border: 1px solid #f59e0b; padding: 10px 22px; border-radius: 999px;
+      font-size: 16px; font-weight: bold; pointer-events: none;
+      opacity: 0; transition: opacity 0.25s; z-index: 40; white-space: nowrap;
+    }
+    #subtitle-box.show { opacity: 1; }
+
+    #crosshair {
+      position: fixed; top: 50%; left: 50%;
+      width: 8px; height: 8px; margin: -4px 0 0 -4px;
+      background: rgba(255, 255, 255, 0.85); border-radius: 50%;
+      pointer-events: none; transition: transform 0.15s, background 0.15s;
+    }
+    #crosshair.near {
+      transform: scale(1.8); background: #f59e0b; box-shadow: 0 0 10px #f59e0b;
+    }
+    #interact-hint {
+      position: fixed; right: 14%; top: 50%; transform: translateY(-50%);
+      background: rgba(15, 23, 42, 0.92); color: #fde68a;
+      border: 2px solid #f59e0b; padding: 10px 18px; border-radius: 10px;
+      font-size: 15px; font-weight: bold; pointer-events: none; display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4); z-index: 55;
+    }
+    #interact-hint.touchable { pointer-events: auto; cursor: pointer; }
+
+    /* 手機/平板專屬觸控介面 (電腦版預設隱藏) */
+    #touch-ui { display: none; }
+    #touch-ui.active { display: block; }
+
+    #joystick-zone {
+      position: fixed; left: 26px; bottom: 28px; width: 126px; height: 126px;
+      border-radius: 50%; background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.35); z-index: 60; touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
+      margin: -26px 0 0 -26px; border-radius: 50%;
+      background: rgba(245, 158, 11, 0.85); border: 2px solid #fef08a;
+      pointer-events: none;
+    }
+    #touch-view-btn {
+      position: fixed; right: 24px; bottom: 32px; z-index: 60;
+      background: rgba(15, 23, 42, 0.82); color: #fff;
+      border: 2px solid #94a3b8; border-radius: 999px;
+      padding: 12px 16px; font-size: 14px; font-weight: bold;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 100;
+      backdrop-filter: blur(3px);
+    }
+    .modal-backdrop.show { display: flex; }
+
+    .zoom-panel {
+      background: linear-gradient(145deg, #374151, #1f2937);
+      border: 3px solid #6b7280; border-radius: 18px;
+      padding: 22px; width: 276px; max-height: 90vh; overflow-y: auto; color: #fff;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.65); text-align: center;
+    }
+    .char-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
+    }
+    .char-card {
+      background: #1e293b; border: 2px solid #475569; border-radius: 12px;
+      padding: 10px 6px; cursor: pointer; color: #fff; transition: all 0.15s; font-size: 12px;
+    }
+    .char-card:hover { background: #334155; transform: translateY(-2px); }
+    .char-card.active { border-color: #f59e0b; background: #451a03; box-shadow: 0 0 14px #f59e0b; }
+    .char-icon { font-size: 28px; display: block; margin-bottom: 4px; }
+
+    .panel-title { font-size: 14px; color: #cbd5e1; margin-bottom: 8px; font-weight: bold; }
+    .led-screen {
+      background: #090d16; color: #f59e0b; border: 2px solid #4b5563;
+      border-radius: 8px; padding: 8px; font-size: 28px; font-weight: bold;
+      font-family: monospace; margin-bottom: 10px;
+    }
+    .spec-plate {
+      background: #e2e8f0; color: #0f172a; border-radius: 6px;
+      padding: 5px 8px; font-size: 12px; font-weight: bold;
+      margin-bottom: 12px; border: 1px solid #94a3b8;
+    }
+    .emergency-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .emerg-btn {
+      flex: 1; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: bold;
+      cursor: pointer; border: 2px solid #fca5a5; color: #fff; transition: all 0.15s;
+    }
+    .btn-alarm { background: #b91c1c; }
+    .btn-alarm:hover { background: #dc2626; }
+    .btn-phone { background: #92400e; border-color: #fcd34d; }
+    .btn-phone:hover { background: #b45309; }
+
+    .call-btns { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+    .floor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; justify-items: center; }
+    .elev-btn {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: #1f2937; color: #f3f4f6; border: 3px solid #9ca3af;
+      font-size: 19px; font-weight: bold; cursor: pointer; transition: all 0.15s;
+    }
+    .elev-btn:hover { background: #374151; transform: scale(1.05); }
+    .elev-btn.active {
+      background: #f59e0b; color: #111827; border-color: #fef08a;
+      box-shadow: 0 0 18px #f59e0b;
+    }
+    .door-row { display: flex; gap: 8px; margin-top: 14px; }
+    .door-btn {
+      flex: 1; padding: 10px 4px; border-radius: 8px; background: #374151; color: #fff;
+      border: 2px solid #9ca3af; font-size: 13px; font-weight: bold; cursor: pointer;
+    }
+    .door-btn:hover { background: #4b5563; }
+    .door-btn.active {
+      background: #10b981; color: #064e3b; border-color: #a7f3d0;
+    }
+    #emerg-status {
+      margin-top: 10px; font-size: 13px; color: #fca5a5; min-height: 18px; font-weight: bold;
+    }
+    .close-modal-btn {
+      margin-top: 10px; width: 100%; padding: 10px; border-radius: 8px;
+      background: #2563eb; color: #fff; border: none; font-size: 14px;
+      font-weight: bold; cursor: pointer;
+    }
+    .close-modal-btn:hover { background: #1d4ed8; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <b>3D 電梯模擬</b><br>
+    <span id="hud-controls">點擊畫面鎖定視角（<b>WASD</b> 移動 ｜ <b>V</b> 切換視角 ｜ <b>C</b> 切換角色）</span><br>
+    目前位置：<span id="status-text">1F 大廳</span>
+  </div>
+
+  <div id="top-right-stack">
+    <div id="char-bar">
+      <span>🎭 <b id="current-char-name">佩佩豬</b></span>
+      <button id="open-char-btn">切換角色 (C)</button>
+    </div>
+
+    <div id="voice-bar">
+      <div class="voice-header">
+        <b>🔊 電梯語音（依序播報）</b>
+        <button id="test-voice-btn">試聽順序</button>
+      </div>
+      <div class="lang-chips" id="lang-chips"></div>
+      <div id="lang-order-text">播報順序：1. 繁體中文 → 2. English</div>
+    </div>
+  </div>
+
+  <div id="subtitle-box"></div>
+  <div id="crosshair"></div>
+  <div id="interact-hint"></div>
+
+  <!-- 手機/平板專屬虛擬搖桿與視角鈕 -->
+  <div id="touch-ui">
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <button id="touch-view-btn">👁️ 切換視角</button>
+  </div>
+
+  <!-- 放大視窗 0：角色選擇 -->
+  <div id="char-modal" class="modal-backdrop">
+    <div class="zoom-panel" style="width: 360px;">
+      <div class="panel-title">🎭 選擇操作角色</div>
+      <div class="char-grid" id="char-grid"></div>
+      <button class="close-modal-btn" id="close-char-modal">返回遊戲畫面</button>
+    </div>
+  </div>
+
+  <!-- 放大視窗 1：電梯外呼叫面板 -->
+  <div id="hall-modal" class="modal-backdrop">
+    <div class="zoom-panel">
+      <div class="panel-title" id="hall-modal-title">1F 電梯呼叫面板</div>
+      <div class="led-screen" id="hall-modal-led">1F</div>
+      <div class="call-btns">
+        <button class="elev-btn" id="modal-btn-up">▲</button>
+        <button class="elev-btn" id="modal-btn-down">▼</button>
+      </div>
+      <button class="close-modal-btn" id="close-hall-modal">返回遊戲畫面</button>
+    </div>
+  </div>
+
+  <!-- 放大視窗 2：電梯內部面板 -->
+  <div id="cop-modal" class="modal-backdrop">
+    <div class="zoom-panel">
+      <div class="panel-title" id="cop-modal-title">電梯樓層控制面板</div>
+      <div class="led-screen" id="cop-modal-led">1F</div>
+      <div class="spec-plate">載重 1600 公斤 ｜ 乘載人數 24 人</div>
+      <div class="emergency-row">
+        <button class="emerg-btn btn-alarm" id="modal-btn-alarm">🔔 警鈴</button>
+        <button class="emerg-btn btn-phone" id="modal-btn-phone">📞 緊急電話</button>
+      </div>
+      <div class="floor-grid" id="modal-floor-grid"></div>
+      <div class="door-row">
+        <button class="door-btn" id="modal-btn-open">◀▶ 開門</button>
+        <button class="door-btn" id="modal-btn-hold">&gt;| |&lt; 開延長</button>
+        <button class="door-btn" id="modal-btn-close">▶◀ 關門</button>
+      </div>
+      <div id="emerg-status"></div>
+      <button class="close-modal-btn" id="close-cop-modal">返回遊戲畫面</button>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
