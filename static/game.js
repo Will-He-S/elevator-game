@@ -6,7 +6,7 @@ const FLOORS = ['B1', '1F', '2F', '3F', '4F', '5F'];
 const FLOOR_HEIGHT = 4.5;
 const getFloorY = (index) => (index - 1) * FLOOR_HEIGHT;
 
-// --- 8 種語言與方言設定 (支援複選並依順序播報) ---
+// --- 8 種語言與方言設定 ---
 const LANG_OPTIONS = [
   { code: 'zh-TW', label: '繁體中文(台)' },
   { code: 'en-US', label: 'English' },
@@ -505,7 +505,6 @@ cabREdge.position.set(-0.86, 0, 0);
 cabDoorRight.add(cabREdge);
 elevatorCab.add(cabDoorRight);
 
-// 紅外線光幕感應條
 const curtainLedMat = new THREE.MeshStandardMaterial({
   color: 0x10b981, emissive: new THREE.Color(0x10b981), emissiveIntensity: 0.8
 });
@@ -523,7 +522,6 @@ rightCurtainStrip.position.set(-0.03, 0, 0);
 rightCurtain.add(rightCurtainStrip);
 elevatorCab.add(rightCurtain);
 
-// 車廂右側主操作面板
 const copGroup = new THREE.Group();
 copGroup.position.set(1.66, 1.38, 0.65);
 copGroup.rotation.y = -Math.PI / 2;
@@ -577,7 +575,6 @@ const btnClose3D = create3DButton('▶◀', 0.12);
 btnClose3D.position.set(0.16, -0.44, 0.02);
 copGroup.add(btnClose3D);
 
-// 車廂左側無障礙專用低位面板
 const adaGroup = new THREE.Group();
 adaGroup.position.set(-1.66, 0.92, 0.65);
 adaGroup.rotation.y = Math.PI / 2;
@@ -853,7 +850,7 @@ function syncModalLights() {
   document.getElementById('modal-btn-hold').classList.toggle('active', isHoldExtended);
 }
 
-// --- 7. 手機 / 平板觸控搖桿偵測 (電腦版不顯示) ---
+// --- 7. 手機/平板觸控與全螢幕邏輯 ---
 let isTouchMode = false;
 const touchUI = document.getElementById('touch-ui');
 const hintEl = document.getElementById('interact-hint');
@@ -878,7 +875,7 @@ function activateTouchMode() {
   isTouchMode = true;
   touchUI.classList.add('active');
   hintEl.classList.add('touchable');
-  voiceBar.classList.add('collapsed'); // 手機版預設收合語音選單
+  voiceBar.classList.add('collapsed');
   document.getElementById('hud').classList.add('compact');
   document.getElementById('hud-full-info').style.display = 'none';
 }
@@ -976,18 +973,15 @@ let joyX = 0, joyY = 0;
 
 const crosshairEl = document.getElementById('crosshair');
 
-// 點擊觸控互動提示框可直接開啟面板
 hintEl.addEventListener('click', () => {
   if (!activeModal && nearPanelType) openZoomModal(nearPanelType);
 });
 
-// 手機切換視角按鈕
 document.getElementById('touch-view-btn').addEventListener('click', () => {
   isThirdPerson = !isThirdPerson;
   player.visible = isThirdPerson;
 });
 
-// 左下角虛擬搖桿多指控制
 const joyZone = document.getElementById('joystick-zone');
 const joyKnob = document.getElementById('joystick-knob');
 let joyTouchId = null;
@@ -1035,7 +1029,6 @@ const resetJoystick = (e) => {
 joyZone.addEventListener('touchend', resetJoystick);
 joyZone.addEventListener('touchcancel', resetJoystick);
 
-// 畫面手指滑動轉動視角
 let lookTouchId = null;
 let lastLookX = 0, lastLookY = 0;
 
@@ -1073,7 +1066,6 @@ const clearLookTouch = (e) => {
 renderer.domElement.addEventListener('touchend', clearLookTouch);
 renderer.domElement.addEventListener('touchcancel', clearLookTouch);
 
-// 電腦版滑鼠鎖定與點擊
 renderer.domElement.addEventListener('click', () => {
   if (!isTouchMode && !activeModal && document.pointerLockElement !== renderer.domElement) {
     renderer.domElement.requestPointerLock();
@@ -1234,7 +1226,6 @@ function animate() {
     if (keys['a']) nextPos.addScaledVector(right, -moveSpeed);
     if (keys['d']) nextPos.addScaledVector(right, moveSpeed);
 
-    // 虛擬搖桿移動
     if (Math.abs(joyX) > 0.08 || Math.abs(joyY) > 0.08) {
       nextPos.addScaledVector(forward, -joyY * moveSpeed);
       nextPos.addScaledVector(right, joyX * moveSpeed);
