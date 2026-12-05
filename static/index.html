@@ -3,36 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D 電梯遊戲 - 跨裝置觸控版</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>3D 電梯遊戲</title>
   <style>
     body { margin: 0; overflow: hidden; font-family: "Microsoft JhengHei", sans-serif; user-select: none; touch-action: none; }
     #hud {
       position: fixed; top: 12px; left: 12px; max-width: 44vw;
       background: rgba(15, 23, 42, 0.78); color: #fff;
       padding: 10px 14px; border-radius: 10px; line-height: 1.55;
-      pointer-events: none; font-size: 13px; backdrop-filter: blur(4px);
+      pointer-events: none; font-size: 13px; backdrop-filter: blur(4px); z-index: 45;
     }
+    #hud.compact { padding: 6px 12px; font-size: 13px; border-radius: 999px; }
+
     #top-right-stack {
-      position: fixed; top: 12px; right: 12px; z-index: 50; width: 300px; max-width: 46vw;
-      display: flex; flex-direction: column; gap: 8px;
+      position: fixed; top: 12px; right: 12px; z-index: 50;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
     }
-    #char-bar {
+    #top-btn-row {
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .top-pill-btn {
       background: rgba(15, 23, 42, 0.88); color: #fff;
-      padding: 8px 12px; border-radius: 12px; border: 1px solid #475569;
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 13px; backdrop-filter: blur(4px); gap: 6px;
+      border: 1px solid #64748b; border-radius: 999px;
+      padding: 7px 12px; font-size: 12px; font-weight: bold;
+      cursor: pointer; backdrop-filter: blur(4px); white-space: nowrap;
     }
-    #open-char-btn {
-      background: #10b981; color: #064e3b; border: none; border-radius: 6px;
-      padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: bold; white-space: nowrap;
-    }
-    #open-char-btn:hover { background: #34d399; }
+    .top-pill-btn:hover { background: #1e293b; }
+    #open-char-btn { border-color: #10b981; color: #6ee7b7; }
+    #toggle-voice-btn { border-color: #f59e0b; color: #fde68a; }
+    #fullscreen-btn { border-color: #38bdf8; color: #bae6fd; }
 
     #voice-bar {
-      background: rgba(15, 23, 42, 0.88); color: #fff;
+      width: 290px; max-width: 82vw;
+      background: rgba(15, 23, 42, 0.92); color: #fff;
       padding: 10px 12px; border-radius: 12px; border: 1px solid #475569;
-      font-size: 12px; backdrop-filter: blur(4px);
+      font-size: 12px; backdrop-filter: blur(6px);
     }
+    #voice-bar.collapsed { display: none; }
+
     .voice-header {
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px;
     }
@@ -49,13 +58,12 @@
       background: #2563eb; color: #fff; border: none; border-radius: 6px;
       padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: bold; white-space: nowrap;
     }
-    #test-voice-btn:hover { background: #1d4ed8; }
 
     #subtitle-box {
-      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
       background: rgba(9, 13, 22, 0.88); color: #fef08a;
-      border: 1px solid #f59e0b; padding: 10px 22px; border-radius: 999px;
-      font-size: 16px; font-weight: bold; pointer-events: none;
+      border: 1px solid #f59e0b; padding: 8px 18px; border-radius: 999px;
+      font-size: 15px; font-weight: bold; pointer-events: none;
       opacity: 0; transition: opacity 0.25s; z-index: 40; white-space: nowrap;
     }
     #subtitle-box.show { opacity: 1; }
@@ -76,28 +84,33 @@
       font-size: 15px; font-weight: bold; pointer-events: none; display: none;
       box-shadow: 0 6px 20px rgba(0,0,0,0.4); z-index: 55;
     }
-    #interact-hint.touchable { pointer-events: auto; cursor: pointer; }
+    /* 手機版時移到右下角切換視角上方，不跟右上角重疊 */
+    #interact-hint.touchable {
+      pointer-events: auto; cursor: pointer;
+      top: auto; transform: none; right: 18px; bottom: 82px;
+      padding: 12px 16px; border-radius: 999px; font-size: 14px;
+      background: #d97706; color: #fff; border-color: #fef08a;
+    }
 
-    /* 手機/平板專屬觸控介面 (電腦版預設隱藏) */
     #touch-ui { display: none; }
     #touch-ui.active { display: block; }
 
     #joystick-zone {
-      position: fixed; left: 26px; bottom: 28px; width: 126px; height: 126px;
+      position: fixed; left: 20px; bottom: 20px; width: 112px; height: 112px;
       border-radius: 50%; background: rgba(15, 23, 42, 0.45);
       border: 2px solid rgba(255, 255, 255, 0.35); z-index: 60; touch-action: none;
     }
     #joystick-knob {
-      position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
-      margin: -26px 0 0 -26px; border-radius: 50%;
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+      margin: -23px 0 0 -23px; border-radius: 50%;
       background: rgba(245, 158, 11, 0.85); border: 2px solid #fef08a;
       pointer-events: none;
     }
     #touch-view-btn {
-      position: fixed; right: 24px; bottom: 32px; z-index: 60;
-      background: rgba(15, 23, 42, 0.82); color: #fff;
+      position: fixed; right: 18px; bottom: 22px; z-index: 60;
+      background: rgba(15, 23, 42, 0.85); color: #fff;
       border: 2px solid #94a3b8; border-radius: 999px;
-      padding: 12px 16px; font-size: 14px; font-weight: bold;
+      padding: 11px 16px; font-size: 14px; font-weight: bold;
     }
 
     .modal-backdrop {
@@ -110,7 +123,7 @@
     .zoom-panel {
       background: linear-gradient(145deg, #374151, #1f2937);
       border: 3px solid #6b7280; border-radius: 18px;
-      padding: 22px; width: 276px; max-height: 90vh; overflow-y: auto; color: #fff;
+      padding: 20px; width: 276px; max-height: 88vh; overflow-y: auto; color: #fff;
       box-shadow: 0 20px 45px rgba(0,0,0,0.65); text-align: center;
     }
     .char-grid {
@@ -141,9 +154,7 @@
       cursor: pointer; border: 2px solid #fca5a5; color: #fff; transition: all 0.15s;
     }
     .btn-alarm { background: #b91c1c; }
-    .btn-alarm:hover { background: #dc2626; }
     .btn-phone { background: #92400e; border-color: #fcd34d; }
-    .btn-phone:hover { background: #b45309; }
 
     .call-btns { display: flex; flex-direction: column; gap: 14px; align-items: center; }
     .floor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; justify-items: center; }
@@ -152,7 +163,6 @@
       background: #1f2937; color: #f3f4f6; border: 3px solid #9ca3af;
       font-size: 19px; font-weight: bold; cursor: pointer; transition: all 0.15s;
     }
-    .elev-btn:hover { background: #374151; transform: scale(1.05); }
     .elev-btn.active {
       background: #f59e0b; color: #111827; border-color: #fef08a;
       box-shadow: 0 0 18px #f59e0b;
@@ -162,10 +172,7 @@
       flex: 1; padding: 10px 4px; border-radius: 8px; background: #374151; color: #fff;
       border: 2px solid #9ca3af; font-size: 13px; font-weight: bold; cursor: pointer;
     }
-    .door-btn:hover { background: #4b5563; }
-    .door-btn.active {
-      background: #10b981; color: #064e3b; border-color: #a7f3d0;
-    }
+    .door-btn.active { background: #10b981; color: #064e3b; border-color: #a7f3d0; }
     #emerg-status {
       margin-top: 10px; font-size: 13px; color: #fca5a5; min-height: 18px; font-weight: bold;
     }
@@ -174,7 +181,6 @@
       background: #2563eb; color: #fff; border: none; font-size: 14px;
       font-weight: bold; cursor: pointer;
     }
-    .close-modal-btn:hover { background: #1d4ed8; }
   </style>
   <script type="importmap">
     {
@@ -187,15 +193,18 @@
 </head>
 <body>
   <div id="hud">
-    <b>3D 電梯模擬</b><br>
-    <span id="hud-controls">點擊畫面鎖定視角（<b>WASD</b> 移動 ｜ <b>V</b> 切換視角 ｜ <b>C</b> 切換角色）</span><br>
-    目前位置：<span id="status-text">1F 大廳</span>
+    <span id="hud-full-info">
+      <b>3D 電梯模擬</b><br>
+      點擊畫面鎖定視角（<b>WASD</b> 移動 ｜ <b>V</b> 切換視角 ｜ <b>C</b> 切換角色）<br>
+    </span>
+    📍 <span id="status-text">1F 大廳</span>
   </div>
 
   <div id="top-right-stack">
-    <div id="char-bar">
-      <span>🎭 <b id="current-char-name">佩佩豬</b></span>
-      <button id="open-char-btn">切換角色 (C)</button>
+    <div id="top-btn-row">
+      <button class="top-pill-btn" id="open-char-btn">🎭 <span id="current-char-name">佩佩豬</span></button>
+      <button class="top-pill-btn" id="toggle-voice-btn">🔊 語音設定</button>
+      <button class="top-pill-btn" id="fullscreen-btn">⛶ 全螢幕</button>
     </div>
 
     <div id="voice-bar">
@@ -212,7 +221,6 @@
   <div id="crosshair"></div>
   <div id="interact-hint"></div>
 
-  <!-- 手機/平板專屬虛擬搖桿與視角鈕 -->
   <div id="touch-ui">
     <div id="joystick-zone"><div id="joystick-knob"></div></div>
     <button id="touch-view-btn">👁️ 切換視角</button>

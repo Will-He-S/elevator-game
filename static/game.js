@@ -856,15 +856,31 @@ function syncModalLights() {
 // --- 7. 手機 / 平板觸控搖桿偵測 (電腦版不顯示) ---
 let isTouchMode = false;
 const touchUI = document.getElementById('touch-ui');
-const hudControls = document.getElementById('hud-controls');
 const hintEl = document.getElementById('interact-hint');
+const voiceBar = document.getElementById('voice-bar');
+
+document.getElementById('toggle-voice-btn').addEventListener('click', () => {
+  voiceBar.classList.toggle('collapsed');
+});
+
+document.getElementById('fullscreen-btn').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+});
 
 function activateTouchMode() {
   if (isTouchMode) return;
   isTouchMode = true;
   touchUI.classList.add('active');
   hintEl.classList.add('touchable');
-  hudControls.innerHTML = '左下搖桿移動 ｜ 右側滑動轉視角';
+  voiceBar.classList.add('collapsed'); // 手機版預設收合語音選單
+  document.getElementById('hud').classList.add('compact');
+  document.getElementById('hud-full-info').style.display = 'none';
 }
 
 if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia('(pointer: coarse)').matches) {
