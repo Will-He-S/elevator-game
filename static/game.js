@@ -126,14 +126,14 @@ function playSingleLang(langCode, text, eventKey, token) {
 
     if (token !== speechToken) return resolve();
     if (langCode === 'nan-TW' || langCode === 'hak-TW') {
-      setTimeout(resolve, 900);
+      setTimeout(resolve, 300);
       return;
     }
 
     if ('speechSynthesis' in window) {
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = langCode;
-      utter.rate = 1.0;
+      utter.rate = 1.08;
       utter.onend = resolve;
       utter.onerror = resolve;
       window.speechSynthesis.speak(utter);
@@ -157,16 +157,15 @@ async function speakElevator(eventKey) {
   if (allTexts.length > 0) showSubtitle(allTexts.join(' / '));
 
   for (let i = 0; i < selectedLangOrder.length; i++) {
-  if (myToken !== speechToken) break;
-  const langCode = selectedLangOrder[i];
-  const text = VOICE_SCRIPTS[langCode] && VOICE_SCRIPTS[langCode][eventKey];
-  if (text) {
-    await playSingleLang(langCode, text, eventKey, myToken);
-    if (i < selectedLangOrder.length - 1 && myToken === speechToken) {
-      await new Promise((r) => setTimeout(r, 300)); // 語言結束後僅間隔 0.3 秒
+    if (myToken !== speechToken) break;
+    const langCode = selectedLangOrder[i];
+    const text = VOICE_SCRIPTS[langCode] && VOICE_SCRIPTS[langCode][eventKey];
+    if (text) {
+      await playSingleLang(langCode, text, eventKey, myToken);
+      if (i < selectedLangOrder.length - 1 && myToken === speechToken) {
+        await new Promise((r) => setTimeout(r, 300)); // 語言結束後僅間隔 0.3 秒
+      }
     }
-  }
-}
   }
 }
 
@@ -687,7 +686,7 @@ document.getElementById('open-char-btn').onclick = () => openZoomModal('char');
 document.getElementById('close-char-modal').onclick = closeZoomModal;
 setPlayerCharacter('peppa');
 
-// --- 5. 電梯狀態機 (真實順路調度 + 雙擊取消) ---
+// --- 5. 電梯狀態機 ---
 let currentFloorIdx = 1;
 let playerFloorIdx = 1;
 const targetQueue = [];
@@ -737,7 +736,7 @@ function startClosing() {
 
 function triggerHoldExtend() {
   isHoldExtended = true;
-  openTimer = 40.0;
+  openTimer = 40.0; // 開延長持續 40 秒
   btnHold3D.userData.setLit(true);
   adaHoldBtn.userData.setLit(true);
   document.getElementById('modal-btn-hold').classList.add('active');
@@ -976,8 +975,6 @@ const keys = {};
 let nearPanelType = null;
 let joyX = 0, joyY = 0;
 
-const crosshairEl = document.getElementById('crosshair');
-
 hintEl.addEventListener('click', () => {
   if (!activeModal && nearPanelType) openZoomModal(nearPanelType);
 });
@@ -990,7 +987,6 @@ document.getElementById('touch-view-btn').addEventListener('click', () => {
 const joyZone = document.getElementById('joystick-zone');
 const joyKnob = document.getElementById('joystick-knob');
 let joyTouchId = null;
-const JOY_MAX_R = 42;
 
 function updateJoystick(clientX, clientY) {
   const rect = joyZone.getBoundingClientRect();
@@ -1291,14 +1287,12 @@ function animate() {
   }
 
   if (nearPanelType) {
-    crosshairEl.classList.add('near');
     const actionPrefix = isTouchMode ? '👆 點擊開啟：' : '點擊 [滑鼠左鍵] ';
     if (nearPanelType === 'hall') hintEl.textContent = `${actionPrefix}外呼面板`;
     else if (nearPanelType === 'ada') hintEl.textContent = `${actionPrefix}♿ 無障礙面板`;
     else hintEl.textContent = `${actionPrefix}樓層控制面板`;
     hintEl.style.display = 'block';
   } else {
-    crosshairEl.classList.remove('near');
     hintEl.style.display = 'none';
   }
 
