@@ -9,24 +9,28 @@
   <style>
     body { margin: 0; overflow: hidden; font-family: "Microsoft JhengHei", sans-serif; user-select: none; touch-action: none; }
     #hud {
-      position: fixed; top: 12px; left: 12px; max-width: 44vw;
+      position: fixed; top: 16px; left: 16px; max-width: 44vw;
       background: rgba(15, 23, 42, 0.78); color: #fff;
       padding: 10px 14px; border-radius: 10px; line-height: 1.55;
       pointer-events: none; font-size: 13px; backdrop-filter: blur(4px); z-index: 45;
     }
-    #hud.compact { padding: 6px 12px; font-size: 13px; border-radius: 999px; }
+    #hud.compact {
+      top: max(18px, 2.5vh); left: max(20px, 2.5vw);
+      padding: 8px 16px; font-size: clamp(14px, 2.1vw, 18px); border-radius: 999px;
+    }
 
     #top-right-stack {
-      position: fixed; top: 12px; right: 12px; z-index: 50;
+      position: fixed; top: max(16px, 2.5vh); right: max(18px, 2.5vw); z-index: 50;
       display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
     }
     #top-btn-row {
-      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+      display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
     }
     .top-pill-btn {
       background: rgba(15, 23, 42, 0.88); color: #fff;
-      border: 1px solid #64748b; border-radius: 999px;
-      padding: 7px 12px; font-size: 12px; font-weight: bold;
+      border: 1.5px solid #64748b; border-radius: 999px;
+      padding: clamp(7px, 1.2vw, 11px) clamp(12px, 1.8vw, 18px);
+      font-size: clamp(13px, 1.8vw, 16px); font-weight: bold;
       cursor: pointer; backdrop-filter: blur(4px); white-space: nowrap;
     }
     .top-pill-btn:hover { background: #1e293b; }
@@ -35,48 +39,42 @@
     #fullscreen-btn { border-color: #38bdf8; color: #bae6fd; }
 
     #voice-bar {
-      width: 290px; max-width: 82vw;
+      width: clamp(270px, 34vw, 340px); max-width: 82vw;
       background: rgba(15, 23, 42, 0.92); color: #fff;
-      padding: 10px 12px; border-radius: 12px; border: 1px solid #475569;
-      font-size: 12px; backdrop-filter: blur(6px);
+      padding: 12px 14px; border-radius: 12px; border: 1px solid #475569;
+      font-size: clamp(12px, 1.5vw, 14px); backdrop-filter: blur(6px);
     }
     #voice-bar.collapsed { display: none; }
 
     .voice-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px;
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px;
     }
-    .lang-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .lang-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .lang-chip {
       background: #1e293b; color: #cbd5e1; border: 1px solid #64748b;
-      border-radius: 6px; padding: 4px 7px; font-size: 11px; cursor: pointer;
+      border-radius: 6px; padding: 5px 9px; font-size: clamp(11px, 1.4vw, 13px); cursor: pointer;
     }
     .lang-chip.selected {
       background: #f59e0b; color: #111827; border-color: #fef08a; font-weight: bold;
     }
-    #lang-order-text { font-size: 11px; color: #93c5fd; line-height: 1.4; }
+    #lang-order-text { font-size: clamp(11px, 1.3vw, 13px); color: #93c5fd; line-height: 1.4; }
     #test-voice-btn {
       background: #2563eb; color: #fff; border: none; border-radius: 6px;
-      padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: bold; white-space: nowrap;
+      padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: bold; white-space: nowrap;
     }
 
     #subtitle-box {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: max(28px, 4vh); left: 50%; transform: translateX(-50%);
       background: rgba(9, 13, 22, 0.88); color: #fef08a;
-      border: 1px solid #f59e0b; padding: 8px 18px; border-radius: 999px;
-      font-size: 15px; font-weight: bold; pointer-events: none;
+      border: 1px solid #f59e0b; padding: 8px 20px; border-radius: 999px;
+      font-size: clamp(14px, 2vw, 18px); font-weight: bold; pointer-events: none;
       opacity: 0; transition: opacity 0.25s; z-index: 40; white-space: nowrap;
     }
     #subtitle-box.show { opacity: 1; }
 
-    #crosshair {
-      position: fixed; top: 50%; left: 50%;
-      width: 8px; height: 8px; margin: -4px 0 0 -4px;
-      background: rgba(255, 255, 255, 0.85); border-radius: 50%;
-      pointer-events: none; transition: transform 0.15s, background 0.15s;
-    }
-    #crosshair.near {
-      transform: scale(1.8); background: #f59e0b; box-shadow: 0 0 10px #f59e0b;
-    }
+    /* 隱藏中央準心點，不遮擋角色 */
+    #crosshair { display: none; }
+
     #interact-hint {
       position: fixed; right: 14%; top: 50%; transform: translateY(-50%);
       background: rgba(15, 23, 42, 0.92); color: #fde68a;
@@ -84,33 +82,38 @@
       font-size: 15px; font-weight: bold; pointer-events: none; display: none;
       box-shadow: 0 6px 20px rgba(0,0,0,0.4); z-index: 55;
     }
-    /* 手機版時移到右下角切換視角上方，不跟右上角重疊 */
     #interact-hint.touchable {
       pointer-events: auto; cursor: pointer;
-      top: auto; transform: none; right: 18px; bottom: 82px;
-      padding: 12px 16px; border-radius: 999px; font-size: 14px;
+      top: auto; transform: none;
+      right: max(32px, 4vw); bottom: max(112px, 15vh);
+      padding: clamp(11px, 1.5vw, 15px) clamp(16px, 2.2vw, 24px);
+      border-radius: 999px; font-size: clamp(14px, 2vw, 18px);
       background: #d97706; color: #fff; border-color: #fef08a;
     }
 
     #touch-ui { display: none; }
     #touch-ui.active { display: block; }
 
+    /* 左下角搖桿內縮安全距離，防止誤觸系統手勢退出全螢幕 */
     #joystick-zone {
-      position: fixed; left: 20px; bottom: 20px; width: 112px; height: 112px;
+      position: fixed;
+      left: max(42px, 5vw); bottom: max(46px, 6.5vh);
+      width: clamp(116px, 15vw, 164px); height: clamp(116px, 15vw, 164px);
       border-radius: 50%; background: rgba(15, 23, 42, 0.45);
-      border: 2px solid rgba(255, 255, 255, 0.35); z-index: 60; touch-action: none;
+      border: 2.5px solid rgba(255, 255, 255, 0.4); z-index: 60; touch-action: none;
     }
     #joystick-knob {
-      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
-      margin: -23px 0 0 -23px; border-radius: 50%;
-      background: rgba(245, 158, 11, 0.85); border: 2px solid #fef08a;
-      pointer-events: none;
+      position: absolute; left: 50%; top: 50%;
+      width: 42%; height: 42%; transform: translate(-50%, -50%);
+      border-radius: 50%; background: rgba(245, 158, 11, 0.88);
+      border: 2px solid #fef08a; pointer-events: none;
     }
     #touch-view-btn {
-      position: fixed; right: 18px; bottom: 22px; z-index: 60;
+      position: fixed; right: max(32px, 4vw); bottom: max(46px, 6.5vh); z-index: 60;
       background: rgba(15, 23, 42, 0.85); color: #fff;
       border: 2px solid #94a3b8; border-radius: 999px;
-      padding: 11px 16px; font-size: 14px; font-weight: bold;
+      padding: clamp(10px, 1.4vw, 14px) clamp(16px, 2.2vw, 22px);
+      font-size: clamp(14px, 2vw, 18px); font-weight: bold;
     }
 
     .modal-backdrop {
@@ -226,7 +229,6 @@
     <button id="touch-view-btn">👁️ 切換視角</button>
   </div>
 
-  <!-- 放大視窗 0：角色選擇 -->
   <div id="char-modal" class="modal-backdrop">
     <div class="zoom-panel" style="width: 360px;">
       <div class="panel-title">🎭 選擇操作角色</div>
@@ -235,7 +237,6 @@
     </div>
   </div>
 
-  <!-- 放大視窗 1：電梯外呼叫面板 -->
   <div id="hall-modal" class="modal-backdrop">
     <div class="zoom-panel">
       <div class="panel-title" id="hall-modal-title">1F 電梯呼叫面板</div>
@@ -248,7 +249,6 @@
     </div>
   </div>
 
-  <!-- 放大視窗 2：電梯內部面板 -->
   <div id="cop-modal" class="modal-backdrop">
     <div class="zoom-panel">
       <div class="panel-title" id="cop-modal-title">電梯樓層控制面板</div>
@@ -269,6 +269,6 @@
     </div>
   </div>
 
-  <script type="module" src="./game.js?v=4"></script>
+  <script type="module" src="./game.js?v=5"></script>
 </body>
 </html>

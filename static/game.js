@@ -156,12 +156,17 @@ async function speakElevator(eventKey) {
     .filter(Boolean);
   if (allTexts.length > 0) showSubtitle(allTexts.join(' / '));
 
-  for (const langCode of selectedLangOrder) {
-    if (myToken !== speechToken) break;
-    const text = VOICE_SCRIPTS[langCode] && VOICE_SCRIPTS[langCode][eventKey];
-    if (text) {
-      await playSingleLang(langCode, text, eventKey, myToken);
+  for (let i = 0; i < selectedLangOrder.length; i++) {
+  if (myToken !== speechToken) break;
+  const langCode = selectedLangOrder[i];
+  const text = VOICE_SCRIPTS[langCode] && VOICE_SCRIPTS[langCode][eventKey];
+  if (text) {
+    await playSingleLang(langCode, text, eventKey, myToken);
+    if (i < selectedLangOrder.length - 1 && myToken === speechToken) {
+      await new Promise((r) => setTimeout(r, 300)); // 語言結束後僅間隔 0.3 秒
     }
+  }
+}
   }
 }
 
@@ -732,7 +737,7 @@ function startClosing() {
 
 function triggerHoldExtend() {
   isHoldExtended = true;
-  openTimer = 10.0;
+  openTimer = 40.0;
   btnHold3D.userData.setLit(true);
   adaHoldBtn.userData.setLit(true);
   document.getElementById('modal-btn-hold').classList.add('active');
@@ -989,18 +994,19 @@ const JOY_MAX_R = 42;
 
 function updateJoystick(clientX, clientY) {
   const rect = joyZone.getBoundingClientRect();
+  const maxR = rect.width * 0.36;
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
   let dx = clientX - cx;
   let dy = clientY - cy;
   const dist = Math.hypot(dx, dy);
-  if (dist > JOY_MAX_R) {
-    dx = (dx / dist) * JOY_MAX_R;
-    dy = (dy / dist) * JOY_MAX_R;
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
   }
-  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  joyX = dx / JOY_MAX_R;
-  joyY = dy / JOY_MAX_R;
+  joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  joyX = dx / maxR;
+  joyY = dy / maxR;
 }
 
 joyZone.addEventListener('touchstart', (e) => {
@@ -1022,7 +1028,7 @@ const resetJoystick = (e) => {
     if (t.identifier === joyTouchId) {
       joyTouchId = null;
       joyX = 0; joyY = 0;
-      joyKnob.style.transform = 'translate(0px, 0px)';
+      joyKnob.style.transform = 'translate(-50%, -50%)';
     }
   }
 };
