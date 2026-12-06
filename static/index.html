@@ -2,12 +2,18 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>3D 電梯遊戲</title>
   <style>
-    body { margin: 0; overflow: hidden; font-family: "Microsoft JhengHei", sans-serif; user-select: none; touch-action: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0f172a; color: #f8fafc;
+      font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
     #hud {
       position: fixed; top: 16px; left: 16px; max-width: 44vw;
       background: rgba(15, 23, 42, 0.78); color: #fff;
@@ -184,6 +190,15 @@
       background: #2563eb; color: #fff; border: none; font-size: 14px;
       font-weight: bold; cursor: pointer;
     }
+
+    /* 平板除錯視窗（平常隱藏，發生錯誤或 3D 無法啟動時才顯示） */
+    #debug-overlay {
+      position: fixed; left: 16px; right: 16px; top: 80px; z-index: 9999;
+      background: rgba(127, 29, 29, 0.95); color: #fef2f2;
+      border: 2px solid #f87171; border-radius: 12px; padding: 14px;
+      font-size: 13px; line-height: 1.5; display: none; max-height: 60vh; overflow-y: auto;
+      user-select: text; -webkit-user-select: text;
+    }
   </style>
   <script type="importmap">
     {
@@ -195,6 +210,11 @@
   </script>
 </head>
 <body>
+  <div id="debug-overlay">
+    <b>⚠️ 偵測到載入或執行錯誤（請截圖傳給我）：</b>
+    <pre id="debug-log" style="white-space: pre-wrap; margin: 8px 0 0; font-family: monospace;"></pre>
+  </div>
+
   <div id="hud">
     <span id="hud-full-info">
       <b>3D 電梯模擬</b><br>
@@ -269,6 +289,27 @@
     </div>
   </div>
 
-  <script type="module" src="./game.js?v=5"></script>
+  <script>
+    (function () {
+      const box = document.getElementById('debug-overlay');
+      const log = document.getElementById('debug-log');
+      function showErr(msg) {
+        box.style.display = 'block';
+        log.textContent += msg + '\n';
+      }
+      window.addEventListener('error', function (e) {
+        showErr('[Error] ' + (e.message || e) + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        showErr('[Promise] ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+      });
+      setTimeout(function () {
+        if (!document.querySelector('canvas')) {
+          showErr('[Timeout] 5 秒內未偵測到 3D 畫布 (canvas)。可能是 game.js 語法錯誤或模組載入失敗。');
+        }
+      }, 5000);
+    })();
+  </script>
+  <script type="module" src="./game.js?v=6"></script>
 </body>
 </html>
