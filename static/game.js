@@ -95,8 +95,10 @@ renderLangChips();
 
 let subtitleTimer = null;
 let currentAudio = null;
+let currentUtter = null; // 防止 Safari / Chrome 提前回收語音物件造成跳句
 let speechToken = 0;
 const voiceFileCache = new Map();
+const CUSTOM_AUDIO_LANGS = new Set(['nan-TW', 'hak-TW']);
 
 function showSubtitle(text) {
   const box = document.getElementById('subtitle-box');
@@ -111,7 +113,7 @@ async function resolveVoiceFile(langCode, eventKey) {
   if (voiceFileCache.has(cacheKey)) {
     return voiceFileCache.get(cacheKey);
   }
-  const exts = ['mp3', 'wav', 'm4a', 'ogg'];
+  const exts = ['wav', 'mp3', 'm4a', 'ogg'];
   const checks = await Promise.all(
     exts.map(async (ext) => {
       const audioPath = `./voices/${langCode}/${eventKey}.${ext}`;
@@ -132,29 +134,39 @@ function playSingleLang(langCode, text, eventKey, token) {
   return new Promise(async (resolve) => {
     if (token !== speechToken) return resolve();
 
-    const audioPath = await resolveVoiceFile(langCode, eventKey);
-    if (token !== speechToken) return resolve();
+    // 台語與客語優先使用本地錄製音檔，其餘語言直接使用系統 TTS（零網路延遲）
+    if (CUSTOM_AUDIO_LANGS.has(langCode)) {
+      const audioPath = await resolveVoiceFile(langCode, eventKey);
+      if (token !== speechToken) return resolve();
 
-    if (audioPath) {
-      if (currentAudio) currentAudio.pause();
-      currentAudio = new Audio(audioPath);
-      currentAudio.onended = resolve;
-      currentAudio.onerror = resolve;
-      currentAudio.play().catch(resolve);
-      return;
-    }
-
-    if (langCode === 'nan-TW' || langCode === 'hak-TW') {
-      setTimeout(resolve, 300);
+      if (audioPath) {
+        if (currentAudio) currentAudio.pause();
+        currentAudio = new Audio(audioPath);
+        currentAudio.onended = resolve;
+        currentAudio.onerror = resolve;
+        currentAudio.play().catch(resolve);
+        return;
+      }
+      setTimeout(resolve, 250);
       return;
     }
 
     if ('speechSynthesis' in window) {
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(safetyTimer);
+        resolve();
+      };
+      const safetyTimer = setTimeout(done, Math.max(4500, text.length * 500));
+
       const utter = new SpeechSynthesisUtterance(text);
+      currentUtter = utter;
       utter.lang = langCode;
-      utter.rate = 1.0; // 恢復原本自然語速
-      utter.onend = resolve;
-      utter.onerror = resolve;
+      utter.rate = 1.0; // 保持原本自然語速
+      utter.onend = done;
+      utter.onerror = done;
       window.speechSynthesis.speak(utter);
     } else {
       resolve();
@@ -168,27 +180,26 @@ async function speakElevator(eventKey) {
   const myToken = speechToken;
 
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+    window.speechSynthesis.cancel();
+    // 給瀏覽器 60ms 清空舊語音佇列，避免把剛要唸的新句子一起取消掉
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  if (myToken !== speechToken) return;
 
   const allTexts = selectedLangOrder
     .map((code) => (VOICE_SCRIPTS[code] && VOICE_SCRIPTS[code][eventKey]) || '')
     .filter(Boolean);
   if (allTexts.length > 0) showSubtitle(allTexts.join(' / '));
 
-  // 在背景預先檢查所有選定語言的音檔，避免跨語言時因等待 404 而卡頓
-  const preloadPromise = Promise.all(
-    selectedLangOrder.map((code) => resolveVoiceFile(code, eventKey))
-  );
-
   for (let i = 0; i < selectedLangOrder.length; i++) {
     if (myToken !== speechToken) break;
     const langCode = selectedLangOrder[i];
     const text = VOICE_SCRIPTS[langCode] && VOICE_SCRIPTS[langCode][eventKey];
     if (text) {
-      if (i === 0) await preloadPromise;
       await playSingleLang(langCode, text, eventKey, myToken);
       if (i < selectedLangOrder.length - 1 && myToken === speechToken) {
-        await new Promise((r) => setTimeout(r, 300)); // 語言結束後精準間隔 0.3 秒
+        await new Promise((r) => setTimeout(r, 150)); // 加上引擎啟動時間約 0.3 秒精準銜接
       }
     }
   }
