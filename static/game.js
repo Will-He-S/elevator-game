@@ -96,6 +96,7 @@ renderLangChips();
 let subtitleTimer = null;
 let currentAudio = null;
 let speechToken = 0;
+const voiceFileCache = new Map();
 
 function showSubtitle(text) {
   const box = document.getElementById('subtitle-box');
@@ -105,26 +106,44 @@ function showSubtitle(text) {
   subtitleTimer = setTimeout(() => box.classList.remove('show'), 2800);
 }
 
+async function resolveVoiceFile(langCode, eventKey) {
+  const cacheKey = `${langCode}/${eventKey}`;
+  if (voiceFileCache.has(cacheKey)) {
+    return voiceFileCache.get(cacheKey);
+  }
+  const exts = ['mp3', 'wav', 'm4a', 'ogg'];
+  const checks = await Promise.all(
+    exts.map(async (ext) => {
+      const audioPath = `./voices/${langCode}/${eventKey}.${ext}`;
+      try {
+        const res = await fetch(audioPath, { method: 'HEAD', cache: 'no-store' });
+        return res.ok ? audioPath : null;
+      } catch (e) {
+        return null;
+      }
+    })
+  );
+  const found = checks.find(Boolean) || null;
+  voiceFileCache.set(cacheKey, found);
+  return found;
+}
+
 function playSingleLang(langCode, text, eventKey, token) {
   return new Promise(async (resolve) => {
     if (token !== speechToken) return resolve();
 
-    for (const ext of ['mp3', 'wav', 'm4a', 'ogg']) {
-      const audioPath = `./voices/${langCode}/${eventKey}.${ext}`;
-      try {
-        const res = await fetch(audioPath, { method: 'HEAD', cache: 'no-store' });
-        if (res.ok && token === speechToken) {
-          if (currentAudio) currentAudio.pause();
-          currentAudio = new Audio(audioPath);
-          currentAudio.onended = resolve;
-          currentAudio.onerror = resolve;
-          currentAudio.play().catch(resolve);
-          return;
-        }
-      } catch (e) {}
+    const audioPath = await resolveVoiceFile(langCode, eventKey);
+    if (token !== speechToken) return resolve();
+
+    if (audioPath) {
+      if (currentAudio) currentAudio.pause();
+      currentAudio = new Audio(audioPath);
+      currentAudio.onended = resolve;
+      currentAudio.onerror = resolve;
+      currentAudio.play().catch(resolve);
+      return;
     }
 
-    if (token !== speechToken) return resolve();
     if (langCode === 'nan-TW' || langCode === 'hak-TW') {
       setTimeout(resolve, 300);
       return;
@@ -133,7 +152,7 @@ function playSingleLang(langCode, text, eventKey, token) {
     if ('speechSynthesis' in window) {
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = langCode;
-      utter.rate = 1.08;
+      utter.rate = 1.0; // 恢復原本自然語速
       utter.onend = resolve;
       utter.onerror = resolve;
       window.speechSynthesis.speak(utter);
@@ -156,14 +175,20 @@ async function speakElevator(eventKey) {
     .filter(Boolean);
   if (allTexts.length > 0) showSubtitle(allTexts.join(' / '));
 
+  // 在背景預先檢查所有選定語言的音檔，避免跨語言時因等待 404 而卡頓
+  const preloadPromise = Promise.all(
+    selectedLangOrder.map((code) => resolveVoiceFile(code, eventKey))
+  );
+
   for (let i = 0; i < selectedLangOrder.length; i++) {
     if (myToken !== speechToken) break;
     const langCode = selectedLangOrder[i];
     const text = VOICE_SCRIPTS[langCode] && VOICE_SCRIPTS[langCode][eventKey];
     if (text) {
+      if (i === 0) await preloadPromise;
       await playSingleLang(langCode, text, eventKey, myToken);
       if (i < selectedLangOrder.length - 1 && myToken === speechToken) {
-        await new Promise((r) => setTimeout(r, 300)); // 語言結束後僅間隔 0.3 秒
+        await new Promise((r) => setTimeout(r, 300)); // 語言結束後精準間隔 0.3 秒
       }
     }
   }
