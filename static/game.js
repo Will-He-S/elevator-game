@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CHARACTER_LIST, createCharacterMesh, animateCharacter } from './characters.js?v=2';
-import { buildFloorEnvironment } from './environments.js?v=1';
+import { buildFloorEnvironment } from './environments.js?v=2';
 
 const FLOOR_HEIGHT = 4.5;
 
@@ -557,7 +557,7 @@ function createDoorSet(parentGroup, doorW, doorH, zPos, doorMat, rubberMat, mode
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcfe2f3);
 
-const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 160);
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.25, 110);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
