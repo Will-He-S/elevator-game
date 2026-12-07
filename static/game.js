@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CHARACTER_LIST, createCharacterMesh, animateCharacter } from './characters.js?v=2';
+import { buildFloorEnvironment } from './environments.js?v=1';
 
 const FLOOR_HEIGHT = 4.5;
 
@@ -57,6 +58,7 @@ const ELEVATOR_PRESETS = [
 
 let elevConfig = { ...ELEVATOR_PRESETS[0].config };
 let activePresetId = 'home';
+let lastEnvTheme = 'home';
 
 function buildFloorList(cfg) {
   const list = [];
@@ -483,7 +485,6 @@ function createDoorSet(parentGroup, doorW, doorH, zPos, doorMat, rubberMat, mode
       const half = count / 2;
       const ph = (doorH / 2) / half;
       for (let i = 0; i < half; i++) {
-        // 上半部門頁（i=0 最靠近中線）
         const up = new THREE.Mesh(new THREE.BoxGeometry(doorW, ph, 0.055), doorMat);
         const upBaseY = doorH / 2 + (i + 0.5) * ph;
         up.position.set(0, upBaseY, zPos + i * 0.015);
@@ -493,7 +494,6 @@ function createDoorSet(parentGroup, doorW, doorH, zPos, doorMat, rubberMat, mode
         parentGroup.add(up);
         panels.push({ mesh: up, baseY: upBaseY, dirY: 1, travel: (half - i) * ph * 0.94 });
 
-        // 下半部門頁
         const dn = new THREE.Mesh(new THREE.BoxGeometry(doorW, ph, 0.055), doorMat);
         const dnBaseY = doorH / 2 - (i + 0.5) * ph;
         dn.position.set(0, dnBaseY, zPos + i * 0.015);
@@ -530,7 +530,6 @@ function createDoorSet(parentGroup, doorW, doorH, zPos, doorMat, rubberMat, mode
   const half = Math.max(1, Math.floor(count / 2));
   const pw = doorW / (half * 2);
   for (let i = 0; i < half; i++) {
-    // 左側門頁（i=0 最靠近中線）
     const lp = new THREE.Mesh(new THREE.BoxGeometry(pw, doorH, 0.055), doorMat);
     const lBaseX = -(i + 0.5) * pw;
     lp.position.set(lBaseX, doorH / 2, zPos + i * 0.014);
@@ -540,7 +539,6 @@ function createDoorSet(parentGroup, doorW, doorH, zPos, doorMat, rubberMat, mode
     parentGroup.add(lp);
     panels.push({ mesh: lp, baseX: lBaseX, dirX: -1, travel: (half - i) * pw * 0.93 });
 
-    // 右側門頁
     const rp = new THREE.Mesh(new THREE.BoxGeometry(pw, doorH, 0.055), doorMat);
     const rBaseX = (i + 0.5) * pw;
     rp.position.set(rBaseX, doorH / 2, zPos + i * 0.014);
@@ -571,7 +569,7 @@ dirLight.position.set(8, 35, 12);
 dirLight.castShadow = true;
 scene.add(dirLight);
 
-const floorColors = [0x94a3b8, 0xe2e8f0, 0xfef3c7, 0xdcfce7, 0xe0e7ff, 0xfce7f3];
+const floorColors = [0x64748b, 0xe2e8f0, 0xfef3c7, 0xdcfce7, 0xe0e7ff, 0xfce7f3];
 const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 });
 const panelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.2 });
 const rubberEdgeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
@@ -596,7 +594,6 @@ let adaHoldBtn = null;
 let curtainLedMat = null;
 let updateCabDoors = () => {};
 
-// 動態尺寸與碰撞邊界
 let cabW = 3.6;
 let cabD = 3.6;
 let doorW = 3.3;
@@ -610,6 +607,8 @@ function rebuildElevatorWorld() {
   const kg = calcKg(elevConfig.persons);
   document.getElementById('cop-spec-plate').textContent = `載重 ${kg} 公斤 ｜ 乘載人數 ${elevConfig.persons} 人`;
 
+  if (activePresetId) lastEnvTheme = activePresetId;
+
   while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
   while (elevatorCab.children.length > 0) elevatorCab.remove(elevatorCab.children[0]);
 
@@ -619,7 +618,6 @@ function rebuildElevatorWorld() {
   cabFloorButtons = [];
   adaFloorButtons = [];
 
-  // 計算車廂大小
   const baseSide = Math.max(2.3, Math.sqrt(elevConfig.persons * 0.54));
   if (elevConfig.shape === 'deep') {
     cabW = Math.max(2.2, baseSide * 0.78);
@@ -640,7 +638,6 @@ function rebuildElevatorWorld() {
   const cabWallMat = makeMaterialByStyle(elevConfig.cabMatType, elevConfig.cabColor);
   const cabDarkMat = new THREE.MeshStandardMaterial({ color: 0x1f2937 });
 
-  // 建立各樓層大廳
   const sideWallW = Math.max(1.0, (16 - doorW) / 2);
   const sideWallCenter = doorW / 2 + sideWallW / 2;
   const startFloorLabel = FLOORS[getStartFloorIdx()];
@@ -651,13 +648,24 @@ function rebuildElevatorWorld() {
     group.position.y = y;
     worldGroup.add(group);
 
+    const isBasement = label.startsWith('B');
+    const floorMatColor = isBasement ? 0x334155 : floorColors[idx % floorColors.length];
     const hallFloor = new THREE.Mesh(
       new THREE.BoxGeometry(16, 0.2, 14),
-      new THREE.MeshStandardMaterial({ color: floorColors[idx % floorColors.length] })
+      new THREE.MeshStandardMaterial({ color: floorMatColor })
     );
     hallFloor.position.set(0, -0.1, 3);
     hallFloor.receiveShadow = true;
     group.add(hallFloor);
+
+    // 呼叫外部場景模組，建立該樓層對應套組的室內大廳與裝潢
+    buildFloorEnvironment({
+      group,
+      label,
+      idx,
+      presetId: lastEnvTheme,
+      floorHeight: FLOOR_HEIGHT
+    });
 
     const hallSill = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.2, 0.04, 0.22), sillMat);
     hallSill.position.set(0, 0.01, -4.05);
@@ -893,10 +901,8 @@ function rebuildElevatorWorld() {
     adaFloorButtons[i] = btn;
   }
 
-  // 重建放大面板樓層按鈕
   rebuildModalFloorGrid();
 
-  // 重置玩家與電梯位置
   currentFloorIdx = startIdx;
   playerFloorIdx = startIdx;
   targetQueue.length = 0;
@@ -1025,7 +1031,7 @@ function startClosing() {
 
 function triggerHoldExtend() {
   isHoldExtended = true;
-  openTimer = 40.0; // 開延長持續 40 秒
+  openTimer = 40.0;
   if (btnHold3D) btnHold3D.userData.setLit(true);
   if (adaHoldBtn) adaHoldBtn.userData.setLit(true);
   document.getElementById('modal-btn-hold').classList.add('active');
@@ -1181,7 +1187,6 @@ const DOOR_COLORS = ['#9ca3af', '#3b82f6', '#d4af37', '#1f2937', '#f1f5f9', '#99
 const CAB_COLORS = ['#cbd5e1', '#f1f5f9', '#78350f', '#1e293b', '#fef3c7', '#475569', '#1d4ed8'];
 
 function renderCustomUI() {
-  // 套組
   const presetGrid = document.getElementById('preset-grid');
   presetGrid.innerHTML = '';
   ELEVATOR_PRESETS.forEach((p) => {
@@ -1197,25 +1202,21 @@ function renderCustomUI() {
     presetGrid.appendChild(btn);
   });
 
-  // 人數與公斤
   const pSlider = document.getElementById('custom-persons');
   pSlider.value = draftConfig.persons;
   document.getElementById('custom-persons-label').textContent = draftConfig.persons;
   document.getElementById('custom-kg-label').textContent = calcKg(draftConfig.persons);
 
-  // 形狀
   renderChipGroup('shape-chips', SHAPE_OPTS, draftConfig.shape, (val) => {
     draftConfig.shape = val; activePresetId = null; renderCustomUI();
   });
 
-  // 開門方式
   renderChipGroup('door-mode-chips', DOOR_MODE_OPTS, draftConfig.doorMode, (val) => {
     draftConfig.doorMode = val;
     if (val === 'center' && draftConfig.doorPanels === 1) draftConfig.doorPanels = 2;
     activePresetId = null; renderCustomUI();
   });
 
-  // 門片數量
   const panelEl = document.getElementById('door-panel-chips');
   panelEl.innerHTML = '<span style="font-size:12px;color:#94a3b8;">門片：</span>';
   DOOR_PANEL_OPTS.forEach((cnt) => {
@@ -1230,7 +1231,6 @@ function renderCustomUI() {
     panelEl.appendChild(btn);
   });
 
-  // 門材質與顏色
   renderChipGroup('door-mat-chips', DOOR_MAT_OPTS, draftConfig.doorMatType, (val) => {
     draftConfig.doorMatType = val; activePresetId = null; renderCustomUI();
   });
@@ -1238,7 +1238,6 @@ function renderCustomUI() {
     draftConfig.doorColor = hex; activePresetId = null; renderCustomUI();
   });
 
-  // 內裡材質與顏色
   renderChipGroup('cab-mat-chips', CAB_MAT_OPTS, draftConfig.cabMatType, (val) => {
     draftConfig.cabMatType = val; activePresetId = null; renderCustomUI();
   });
@@ -1246,7 +1245,6 @@ function renderCustomUI() {
     draftConfig.cabColor = hex; activePresetId = null; renderCustomUI();
   });
 
-  // 樓層下拉
   const minSel = document.getElementById('min-floor-select');
   const maxSel = document.getElementById('max-floor-select');
   if (minSel.options.length === 0) {
@@ -1719,8 +1717,8 @@ function animate() {
     const cabInnerHalfW = cabW / 2 - 0.16 - PLAYER_RADIUS;
     const doorHalfW = doorW / 2 - PLAYER_RADIUS;
 
-    nextPos.x = Math.max(-7.5, Math.min(7.5, nextPos.x));
-    nextPos.z = Math.max(cabBackZ + 0.16 + PLAYER_RADIUS, Math.min(9.5, nextPos.z));
+    nextPos.x = Math.max(-7.2, Math.min(7.2, nextPos.x));
+    nextPos.z = Math.max(cabBackZ + 0.16 + PLAYER_RADIUS, Math.min(9.1, nextPos.z));
 
     const currentlyInCab = player.position.z < -4.15;
     const isAtCabLevel = Math.abs(player.position.y - elevatorCab.position.y) < 0.5;
