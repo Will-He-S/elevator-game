@@ -15,7 +15,7 @@
       user-select: none; -webkit-user-select: none; touch-action: none;
     }
     #hud {
-      position: fixed; top: 16px; left: 16px; max-width: 44vw;
+      position: fixed; top: 16px; left: 16px; max-width: 42vw;
       background: rgba(15, 23, 42, 0.78); color: #fff;
       padding: 10px 14px; border-radius: 10px; line-height: 1.55;
       pointer-events: none; font-size: 13px; backdrop-filter: blur(4px); z-index: 45;
@@ -41,6 +41,7 @@
     }
     .top-pill-btn:hover { background: #1e293b; }
     #open-char-btn { border-color: #10b981; color: #6ee7b7; }
+    #open-custom-btn { border-color: #a855f7; color: #e9d5ff; }
     #toggle-voice-btn { border-color: #f59e0b; color: #fde68a; }
     #fullscreen-btn { border-color: #38bdf8; color: #bae6fd; }
 
@@ -123,17 +124,18 @@
     }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58);
       display: none; align-items: center; justify-content: center; z-index: 100;
-      backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px); padding: 12px;
     }
     .modal-backdrop.show { display: flex; }
 
     .zoom-panel {
       background: linear-gradient(145deg, #374151, #1f2937);
       border: 3px solid #6b7280; border-radius: 18px;
-      padding: 20px; width: 276px; max-height: 88vh; overflow-y: auto; color: #fff;
+      padding: 20px; width: 290px; max-width: 92vw; max-height: 88vh; overflow-y: auto; color: #fff;
       box-shadow: 0 20px 45px rgba(0,0,0,0.65); text-align: center;
+      touch-action: pan-y;
     }
     .char-grid {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
@@ -146,7 +148,7 @@
     .char-card.active { border-color: #f59e0b; background: #451a03; box-shadow: 0 0 14px #f59e0b; }
     .char-icon { font-size: 28px; display: block; margin-bottom: 4px; }
 
-    .panel-title { font-size: 14px; color: #cbd5e1; margin-bottom: 8px; font-weight: bold; }
+    .panel-title { font-size: 15px; color: #cbd5e1; margin-bottom: 8px; font-weight: bold; }
     .led-screen {
       background: #090d16; color: #f59e0b; border: 2px solid #4b5563;
       border-radius: 8px; padding: 8px; font-size: 28px; font-weight: bold;
@@ -167,10 +169,14 @@
 
     .call-btns { display: flex; flex-direction: column; gap: 14px; align-items: center; }
     .floor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; justify-items: center; }
+    .floor-grid.compact-grid { grid-template-columns: repeat(4, 1fr); gap: 7px; }
     .elev-btn {
-      width: 64px; height: 64px; border-radius: 50%;
+      width: 60px; height: 60px; border-radius: 50%;
       background: #1f2937; color: #f3f4f6; border: 3px solid #9ca3af;
-      font-size: 19px; font-weight: bold; cursor: pointer; transition: all 0.15s;
+      font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.15s;
+    }
+    .floor-grid.compact-grid .elev-btn {
+      width: 48px; height: 48px; font-size: 14px; border-width: 2px;
     }
     .elev-btn.active {
       background: #f59e0b; color: #111827; border-color: #fef08a;
@@ -191,7 +197,52 @@
       font-weight: bold; cursor: pointer;
     }
 
-    /* 平板除錯視窗（平常隱藏，發生錯誤或 3D 無法啟動時才顯示） */
+    /* 自訂電梯模式面板樣式 */
+    .custom-panel {
+      width: min(560px, 94vw); text-align: left; padding: 18px 20px;
+    }
+    .custom-section {
+      background: rgba(15, 23, 42, 0.55); border: 1px solid #475569;
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .custom-section-title {
+      font-size: 14px; font-weight: bold; color: #fde68a; margin-bottom: 8px;
+    }
+    .preset-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;
+    }
+    .preset-btn {
+      background: #1e293b; color: #f8fafc; border: 1.5px solid #64748b;
+      border-radius: 10px; padding: 8px 10px; font-size: 12px; cursor: pointer; text-align: left;
+      line-height: 1.4;
+    }
+    .preset-btn.active { border-color: #a855f7; background: #3b0764; box-shadow: 0 0 10px rgba(168,85,247,0.5); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+    .opt-chip {
+      background: #1e293b; color: #e2e8f0; border: 1.5px solid #64748b;
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: bold;
+    }
+    .opt-chip.active { background: #f59e0b; color: #111827; border-color: #fef08a; }
+    .color-dot {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid #94a3b8; cursor: pointer;
+    }
+    .color-dot.active { border-color: #fef08a; box-shadow: 0 0 0 2px #f59e0b; transform: scale(1.1); }
+    .floor-range-row {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px;
+    }
+    .floor-select {
+      background: #0f172a; color: #fff; border: 1px solid #64748b;
+      border-radius: 6px; padding: 5px 8px; font-size: 13px;
+    }
+    .check-label {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #e2e8f0; cursor: pointer;
+    }
+    .custom-footer { display: flex; gap: 10px; margin-top: 10px; }
+    .apply-btn {
+      flex: 2; padding: 11px; border-radius: 10px; border: none;
+      background: #10b981; color: #064e3b; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+
     #debug-overlay {
       position: fixed; left: 16px; right: 16px; top: 80px; z-index: 9999;
       background: rgba(127, 29, 29, 0.95); color: #fef2f2;
@@ -225,6 +276,7 @@
 
   <div id="top-right-stack">
     <div id="top-btn-row">
+      <button class="top-pill-btn" id="open-custom-btn">⚙️ 自訂電梯</button>
       <button class="top-pill-btn" id="open-char-btn">🎭 <span id="current-char-name">佩佩豬</span></button>
       <button class="top-pill-btn" id="toggle-voice-btn">🔊 語音設定</button>
       <button class="top-pill-btn" id="fullscreen-btn">⛶ 全螢幕</button>
@@ -270,10 +322,10 @@
   </div>
 
   <div id="cop-modal" class="modal-backdrop">
-    <div class="zoom-panel">
+    <div class="zoom-panel" style="width: 310px;">
       <div class="panel-title" id="cop-modal-title">電梯樓層控制面板</div>
       <div class="led-screen" id="cop-modal-led">1F</div>
-      <div class="spec-plate">載重 1600 公斤 ｜ 乘載人數 24 人</div>
+      <div class="spec-plate" id="cop-spec-plate">載重 1000 公斤 ｜ 乘載人數 15 人</div>
       <div class="emergency-row">
         <button class="emerg-btn btn-alarm" id="modal-btn-alarm">🔔 警鈴</button>
         <button class="emerg-btn btn-phone" id="modal-btn-phone">📞 緊急電話</button>
@@ -286,6 +338,68 @@
       </div>
       <div id="emerg-status"></div>
       <button class="close-modal-btn" id="close-cop-modal">返回遊戲畫面</button>
+    </div>
+  </div>
+
+  <!-- 自訂電梯模式選單 -->
+  <div id="custom-modal" class="modal-backdrop">
+    <div class="zoom-panel custom-panel">
+      <div class="panel-title" style="font-size:17px; color:#f8fafc; text-align:center;">⚙️ 電梯自訂模式與套組</div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">✨ 6. 快速套用常見電梯套組</div>
+        <div class="preset-grid" id="preset-grid"></div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">📐 1. 電梯大小與載重</div>
+        <div style="display:flex; align-items:center; gap:10px; font-size:13px;">
+          <span>人數：<b id="custom-persons-label" style="color:#fde68a;">15</b> 人</span>
+          <span>載重：<b id="custom-kg-label" style="color:#6ee7b7;">1000</b> kg</span>
+        </div>
+        <input type="range" id="custom-persons" min="4" max="36" step="1" value="15" style="width:100%; margin:6px 0;" />
+        <div class="chip-row" id="shape-chips"></div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">🚪 2. 電梯門開法與門片數</div>
+        <div class="chip-row" id="door-mode-chips"></div>
+        <div class="chip-row" id="door-panel-chips"></div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">🎨 3. 電梯門顏色與材質</div>
+        <div class="chip-row" id="door-mat-chips"></div>
+        <div class="chip-row" id="door-color-chips">
+          <input type="color" id="door-color-picker" value="#9ca3af" title="自訂門顏色" style="width:30px;height:28px;border:none;background:none;cursor:pointer;" />
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">🛋️ 4. 電梯內裡顏色與材質</div>
+        <div class="chip-row" id="cab-mat-chips"></div>
+        <div class="chip-row" id="cab-color-chips">
+          <input type="color" id="cab-color-picker" value="#cbd5e1" title="自訂內裡顏色" style="width:30px;height:28px;border:none;background:none;cursor:pointer;" />
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">🏢 5. 樓層範圍設定（B8 ～ 16F）</div>
+        <div class="floor-range-row">
+          <label>最低：<select id="min-floor-select" class="floor-select"></select></label>
+          <label>最高：<select id="max-floor-select" class="floor-select"></select></label>
+        </div>
+        <div class="chip-row" style="margin-top:8px; gap:12px;">
+          <label class="check-label"><input type="checkbox" id="opt-skip4" /> 跳過 4 樓 (醫院/禁忌)</label>
+          <label class="check-label"><input type="checkbox" id="opt-lobby" /> 1F 改為 L (Lobby)</label>
+          <label class="check-label"><input type="checkbox" id="opt-roof" /> 加設頂樓 R (Roof)</label>
+        </div>
+      </div>
+
+      <div class="custom-footer">
+        <button class="apply-btn" id="apply-custom-btn">✅ 套用設定並重建電梯</button>
+        <button class="close-modal-btn" id="close-custom-modal" style="margin-top:0; flex:1;">取消</button>
+      </div>
     </div>
   </div>
 
@@ -310,6 +424,6 @@
       }, 5000);
     })();
   </script>
-  <script type="module" src="./game.js?v=6"></script>
+  <script type="module" src="./game.js?v=9"></script>
 </body>
 </html>
